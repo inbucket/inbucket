@@ -13,6 +13,13 @@ A Go client for the REST API is available in
 
 Read more at the [Inbucket Website]
 
+> [!IMPORTANT]
+> Inbucket is designed as a testing tool and is intentionally insecure by design.
+> It does not include authentication or access controls and is not hardened
+> against untrusted email content. Please run it only on trusted networks for
+> email you control—do not expose it to the public internet or use it to host
+> mail from untrusted sources.
+
 ![Screenshot](http://www.inbucket.org/images/inbucket-ss1.png "Viewing a message")
 
 

@@ -231,8 +231,7 @@ Only has an effect when `INBUCKET_SMTP_DEFAULTSTORE` is true.
 `INBUCKET_SMTP_TIMEOUT`
 
 Delay before closing an idle SMTP connection.  The SMTP RFC recommends 300
-seconds.  Consider reducing this *significantly* if you plan to expose Inbucket
-to the public internet.
+seconds.
 
 - Default: `300s`
 - Values: Duration ending in `s` for seconds, `m` for minutes
@@ -306,8 +305,7 @@ Most POP3 clients appear to ignore this value.
 `INBUCKET_POP3_TIMEOUT`
 
 Delay before closing an idle POP3 connection.  The POP3 RFC recommends 600
-seconds.  Consider reducing this *significantly* if you plan to expose Inbucket
-to the public internet.
+seconds.
 
 - Default: `600s`
 - Values: Duration ending in `s` for seconds, `m` for minutes

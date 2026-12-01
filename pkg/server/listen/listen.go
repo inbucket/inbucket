@@ -9,7 +9,8 @@ import (
 // Network returns the network ("tcp4", "tcp6" or "tcp") to pass to net.Listen for the host:port
 // address addr:
 //
-//   - An IPv4 literal, including 0.0.0.0, returns "tcp4".
+//   - An IPv4 literal, including 0.0.0.0 and IPv4-mapped IPv6 such as ::ffff:127.0.0.1, returns
+//     "tcp4".
 //   - An IPv6 literal, including [::], returns "tcp6".
 //   - An empty host (":2500") returns "tcp4", which preserves the behavior of earlier versions.
 //   - Any other host name returns "tcp".
@@ -28,7 +29,7 @@ func Network(addr string) string {
 	if err != nil {
 		return "tcp"
 	}
-	if ip.Is4() {
+	if ip.Unmap().Is4() {
 		return "tcp4"
 	}
 	return "tcp6"

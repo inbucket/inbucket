@@ -11,7 +11,7 @@ variables it supports:
     INBUCKET_LOGLEVEL                   info                debug, info, warn, or error
     INBUCKET_LUA_PATH                   inbucket.lua        Lua script path
     INBUCKET_MAILBOXNAMING              local               Use local, full, or domain addressing
-    INBUCKET_SMTP_ADDR                  0.0.0.0:2500        SMTP server IP4 host:port
+    INBUCKET_SMTP_ADDR                  0.0.0.0:2500        SMTP server host:port
     INBUCKET_SMTP_DOMAIN                inbucket            HELO domain
     INBUCKET_SMTP_MAXRECIPIENTS         200                 Maximum RCPT TO per message
     INBUCKET_SMTP_MAXMESSAGEBYTES       10240000            Maximum message size
@@ -26,10 +26,10 @@ variables it supports:
     INBUCKET_SMTP_TLSENABLED            false               Enable STARTTLS option
     INBUCKET_SMTP_TLSPRIVKEY            cert.key            X509 Private Key file for TLS Support
     INBUCKET_SMTP_TLSCERT               cert.crt            X509 Public Certificate file for TLS Support
-    INBUCKET_POP3_ADDR                  0.0.0.0:1100        POP3 server IP4 host:port
+    INBUCKET_POP3_ADDR                  0.0.0.0:1100        POP3 server host:port
     INBUCKET_POP3_DOMAIN                inbucket            HELLO domain
     INBUCKET_POP3_TIMEOUT               600s                Idle network timeout
-    INBUCKET_WEB_ADDR                   0.0.0.0:9000        Web server IP4 host:port
+    INBUCKET_WEB_ADDR                   0.0.0.0:9000        Web server host:port
     INBUCKET_WEB_BASEPATH                                   Base path prefix for UI and API URLs
     INBUCKET_WEB_UIDIR                  ui/dist             User interface dir
     INBUCKET_WEB_GREETINGFILE           ui/greeting.html    Home page greeting HTML
@@ -105,10 +105,13 @@ incorporated into the mailbox name.
 
 `INBUCKET_SMTP_ADDR`
 
-The IPv4 address and TCP port number the SMTP server should listen on, separated
+The IP address and TCP port number the SMTP server should listen on, separated
 by a colon.  Some operating systems may prevent Inbucket from listening on port
 25 without escalated privileges.  Using an IP address of 0.0.0.0 will cause
-Inbucket to listen on all available network interfaces.
+Inbucket to listen on all available IPv4 network interfaces only.  IPv6
+addresses must be enclosed in square brackets, for example `[::1]:2500`;
+`[::]:2500` listens on all available IPv6 (and, on most systems, IPv4)
+network interfaces.
 
 - Default: `0.0.0.0:2500`
 
@@ -281,10 +284,13 @@ This option is only valid when INBUCKET_SMTP_TLSENABLED is enabled.
 
 `INBUCKET_POP3_ADDR`
 
-The IPv4 address and TCP port number the POP3 server should listen on, separated
+The IP address and TCP port number the POP3 server should listen on, separated
 by a colon.  Some operating systems may prevent Inbucket from listening on port
 110 without escalated privileges.  Using an IP address of 0.0.0.0 will cause
-Inbucket to listen on all available network interfaces.
+Inbucket to listen on all available IPv4 network interfaces only.  IPv6
+addresses must be enclosed in square brackets, for example `[::1]:2500`;
+`[::]:2500` listens on all available IPv6 (and, on most systems, IPv4)
+network interfaces.
 
 - Default: `0.0.0.0:1100`
 
@@ -317,10 +323,13 @@ seconds.
 
 `INBUCKET_WEB_ADDR`
 
-The IPv4 address and TCP port number the HTTP server should listen on, separated
+The IP address and TCP port number the HTTP server should listen on, separated
 by a colon.  Some operating systems may prevent Inbucket from listening on port
 80 without escalated privileges.  Using an IP address of 0.0.0.0 will cause
-Inbucket to listen on all available network interfaces.
+Inbucket to listen on all available IPv4 network interfaces only.  IPv6
+addresses must be enclosed in square brackets, for example `[::1]:2500`;
+`[::]:2500` listens on all available IPv6 (and, on most systems, IPv4)
+network interfaces.
 
 - Default: `0.0.0.0:9000`
 

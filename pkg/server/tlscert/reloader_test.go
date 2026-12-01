@@ -252,3 +252,93 @@ func generatePair(t *testing.T, commonName string) (certPEM, keyPEM []byte) {
 	keyPEM = pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(priv)})
 	return certPEM, keyPEM
 }
+
+func TestGetCertificateServesFullChain(t *testing.T) {
+	rootKey, _, rootDER := newCA(t, "root", nil, nil)
+	rootCert, err := x509.ParseCertificate(rootDER)
+	require.NoError(t, err)
+	interKey, _, interDER := newCA(t, "intermediate", rootCert, rootKey)
+	interCert, err := x509.ParseCertificate(interDER)
+	require.NoError(t, err)
+
+	leafKey, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
+	leafTmpl := &x509.Certificate{
+		SerialNumber: big.NewInt(3),
+		Subject:      pkix.Name{CommonName: "leaf"},
+		DNSNames:     []string{"localhost"},
+		NotBefore:    time.Now().Add(-time.Hour),
+		NotAfter:     time.Now().Add(time.Hour),
+		KeyUsage:     x509.KeyUsageDigitalSignature,
+		ExtKeyUsage:  []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
+	}
+	leafDER, err := x509.CreateCertificate(rand.Reader, leafTmpl, interCert, &leafKey.PublicKey, interKey)
+	require.NoError(t, err)
+
+	// Leaf first, then the intermediate, in a single file.
+	chainPEM := append(
+		pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: leafDER}),
+		pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: interDER})...)
+	keyPEM := pem.EncodeToMemory(&pem.Block{
+		Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(leafKey),
+	})
+	dir := t.TempDir()
+	certFile, keyFile := filepath.Join(dir, "cert.pem"), filepath.Join(dir, "key.pem")
+	writeFile(t, certFile, chainPEM, 1)
+	writeFile(t, keyFile, keyPEM, 1)
+
+	r, err := NewReloader(certFile, keyFile, testLogger(t))
+	require.NoError(t, err)
+	got, err := r.GetCertificate(&tls.ClientHelloInfo{})
+	require.NoError(t, err)
+	require.Len(t, got.Certificate, 2)
+	assert.Equal(t, leafDER, got.Certificate[0])
+	assert.Equal(t, interDER, got.Certificate[1])
+
+	// A client that trusts only the root can verify the chain sent by the server.
+	var sent []*x509.Certificate
+	for _, der := range got.Certificate {
+		c, err := x509.ParseCertificate(der)
+		require.NoError(t, err)
+		sent = append(sent, c)
+	}
+	roots := x509.NewCertPool()
+	roots.AddCert(rootCert)
+	intermediates := x509.NewCertPool()
+	for _, c := range sent[1:] {
+		intermediates.AddCert(c)
+	}
+	_, err = sent[0].Verify(x509.VerifyOptions{
+		DNSName: "localhost", Roots: roots, Intermediates: intermediates,
+	})
+	assert.NoError(t, err)
+
+	// Without the intermediate in the file, verification must fail.
+	_, err = sent[0].Verify(x509.VerifyOptions{DNSName: "localhost", Roots: roots})
+	assert.Error(t, err)
+}
+
+// newCA creates a CA certificate for commonName signed by parent (self-signed when nil).
+func newCA(
+	t *testing.T, commonName string, parent *x509.Certificate, parentKey *rsa.PrivateKey,
+) (*rsa.PrivateKey, *x509.Certificate, []byte) {
+	t.Helper()
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
+	tmpl := &x509.Certificate{
+		SerialNumber:          big.NewInt(int64(len(commonName))),
+		Subject:               pkix.Name{CommonName: commonName},
+		NotBefore:             time.Now().Add(-time.Hour),
+		NotAfter:              time.Now().Add(time.Hour),
+		IsCA:                  true,
+		BasicConstraintsValid: true,
+		KeyUsage:              x509.KeyUsageCertSign,
+	}
+	signer, signerKey := tmpl, key
+	if parent != nil {
+		signer, signerKey = parent, parentKey
+	}
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, signer, &key.PublicKey, signerKey)
+	require.NoError(t, err)
+	return key, tmpl, der
+}

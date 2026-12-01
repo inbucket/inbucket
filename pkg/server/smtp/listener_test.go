@@ -28,6 +28,7 @@ func TestListenIPv6(t *testing.T) {
 	addr := freeIPv6Addr(t)
 	server := setupSMTPServer(test.NewStore(), nil)
 	server.config.Addr = addr
+	server.config.Timeout = 5 * time.Second
 
 	ctx, cancel := context.WithCancel(context.Background())
 	ready := make(chan struct{})

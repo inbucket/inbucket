@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/inbucket/inbucket/v3/pkg/config"
+	"github.com/inbucket/inbucket/v3/pkg/server/listen"
 	"github.com/inbucket/inbucket/v3/pkg/server/tlscert"
 	"github.com/inbucket/inbucket/v3/pkg/storage"
 	"github.com/rs/zerolog/log"
@@ -52,15 +53,16 @@ func NewServer(pop3Config config.POP3, store storage.Store) (*Server, error) {
 // Start the server and listen for connections
 func (s *Server) Start(ctx context.Context, readyFunc func()) {
 	slog := log.With().Str("module", "pop3").Str("phase", "startup").Logger()
-	addr, err := net.ResolveTCPAddr("tcp", s.config.Addr)
+	network := listen.Network(s.config.Addr)
+	addr, err := net.ResolveTCPAddr(network, s.config.Addr)
 	if err != nil {
 		slog.Error().Err(err).Msg("Failed to build TCP address")
 		s.notify <- err
 		close(s.notify)
 		return
 	}
-	slog.Info().Str("addr", addr.String()).Msg("POP3 listening on tcp")
-	s.listener, err = net.ListenTCP("tcp", addr)
+	slog.Info().Str("addr", addr.String()).Msg("POP3 listening on " + network)
+	s.listener, err = net.ListenTCP(network, addr)
 	if err != nil {
 		slog.Error().Err(err).Msg("Failed to start TCP listener")
 		s.notify <- err

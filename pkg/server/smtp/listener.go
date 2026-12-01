@@ -14,6 +14,7 @@ import (
 	"github.com/inbucket/inbucket/v3/pkg/message"
 	"github.com/inbucket/inbucket/v3/pkg/metric"
 	"github.com/inbucket/inbucket/v3/pkg/policy"
+	"github.com/inbucket/inbucket/v3/pkg/server/listen"
 	"github.com/inbucket/inbucket/v3/pkg/server/tlscert"
 	"github.com/rs/zerolog/log"
 )
@@ -105,18 +106,19 @@ func NewServer(
 // Start the listener and handle incoming connections.
 func (s *Server) Start(ctx context.Context, readyFunc func()) {
 	slog := log.With().Str("module", "smtp").Str("phase", "startup").Logger()
-	addr, err := net.ResolveTCPAddr("tcp", s.config.Addr)
+	network := listen.Network(s.config.Addr)
+	addr, err := net.ResolveTCPAddr(network, s.config.Addr)
 	if err != nil {
 		slog.Error().Err(err).Msg("Failed to build TCP address")
 		s.notify <- err
 		close(s.notify)
 		return
 	}
-	slog.Info().Str("addr", addr.String()).Msg("SMTP listening on tcp")
+	slog.Info().Str("addr", addr.String()).Msg("SMTP listening on " + network)
 	if s.config.ForceTLS {
-		s.listener, err = tls.Listen("tcp", addr.String(), s.tlsConfig)
+		s.listener, err = tls.Listen(network, addr.String(), s.tlsConfig)
 	} else {
-		s.listener, err = net.ListenTCP("tcp", addr)
+		s.listener, err = net.ListenTCP(network, addr)
 	}
 	if err != nil {
 		slog.Error().Err(err).Msg("Failed to start TCP listener")

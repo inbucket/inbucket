@@ -107,11 +107,11 @@ incorporated into the mailbox name.
 
 The IP address and TCP port number the SMTP server should listen on, separated
 by a colon.  Some operating systems may prevent Inbucket from listening on port
-25 without escalated privileges.  Using an IP address of 0.0.0.0 will cause
-Inbucket to listen on all available IPv4 network interfaces only.  IPv6
-addresses must be enclosed in square brackets, for example `[::1]:2500`;
-`[::]:2500` listens on all available IPv6 (and, on most systems, IPv4)
-network interfaces.
+25 without escalated privileges.  Using an IP address of 0.0.0.0, or
+omitting the IP address (`:2500`), will cause Inbucket to listen on all
+available IPv4 network interfaces only.  IPv6 addresses must be enclosed in
+square brackets, for example `[::1]:2500`; `[::]:2500` listens on all available
+IPv6 network interfaces only.
 
 - Default: `0.0.0.0:2500`
 
@@ -286,11 +286,11 @@ This option is only valid when INBUCKET_SMTP_TLSENABLED is enabled.
 
 The IP address and TCP port number the POP3 server should listen on, separated
 by a colon.  Some operating systems may prevent Inbucket from listening on port
-110 without escalated privileges.  Using an IP address of 0.0.0.0 will cause
-Inbucket to listen on all available IPv4 network interfaces only.  IPv6
-addresses must be enclosed in square brackets, for example `[::1]:2500`;
-`[::]:2500` listens on all available IPv6 (and, on most systems, IPv4)
-network interfaces.
+110 without escalated privileges.  Using an IP address of 0.0.0.0, or
+omitting the IP address (`:2500`), will cause Inbucket to listen on all
+available IPv4 network interfaces only.  IPv6 addresses must be enclosed in
+square brackets, for example `[::1]:2500`; `[::]:2500` listens on all available
+IPv6 network interfaces only.
 
 - Default: `0.0.0.0:1100`
 
@@ -326,10 +326,8 @@ seconds.
 The IP address and TCP port number the HTTP server should listen on, separated
 by a colon.  Some operating systems may prevent Inbucket from listening on port
 80 without escalated privileges.  Using an IP address of 0.0.0.0 will cause
-Inbucket to listen on all available IPv4 network interfaces only.  IPv6
-addresses must be enclosed in square brackets, for example `[::1]:2500`;
-`[::]:2500` listens on all available IPv6 (and, on most systems, IPv4)
-network interfaces.
+Inbucket to listen on all available network interfaces.  IPv6 addresses must be
+enclosed in square brackets, for example `[::1]:9000`.
 
 - Default: `0.0.0.0:9000`
 

@@ -40,7 +40,7 @@ tracks our tagged releases, and `edge` tracks our potentially unstable
 Start the docker image by running:
 
 ```
-docker run -d --name inbucket -p 9000:9000 -p 2500:2500 -p 1100:1100 inbucket/inbucket
+docker run -d --name inbucket -p 127.0.0.1:9000:9000 -p 127.0.0.1:2500:2500 -p 127.0.0.1:1100:1100 inbucket/inbucket
 ```
 
 Then point your browser to [localhost:9000](http://localhost:9000/)
@@ -65,14 +65,19 @@ For more information on building and development flows, check out the
 
 Inbucket reads its configuration from environment variables, but comes with
 reasonable defaults built-in.  It should work on most Unix and OS X machines as
-is.  Launch the daemon:
+is.  Launch the daemon bound to localhost:
 
 ```sh
+INBUCKET_SMTP_ADDR=127.0.0.1:2500 \
+INBUCKET_POP3_ADDR=127.0.0.1:1100 \
+INBUCKET_WEB_ADDR=127.0.0.1:9000 \
 ./inbucket
 ```
 
-By default the SMTP server will be listening on localhost port 2500 and
-the web interface will be available at [localhost:9000](http://localhost:9000/).
+Without these overrides, Inbucket listens on all interfaces (`0.0.0.0`) on ports
+2500 (SMTP), 1100 (POP3), and 9000 (web).  With the command above, the SMTP
+server will be listening on `127.0.0.1:2500` and the web interface will be
+available at [localhost:9000](http://localhost:9000/).
 
 See doc/[config.md] for more information on configuring Inbucket, but you will
 likely find the [Configurator] tool the easiest way to generate a configuration.

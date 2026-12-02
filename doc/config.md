@@ -271,6 +271,13 @@ This option is only valid when INBUCKET_SMTP_TLSENABLED is enabled.
 Specify the x509 Certificate file to be used for TLS negotiation.
 This option is only valid when INBUCKET_SMTP_TLSENABLED is enabled.
 
+If your certificate was issued by an intermediate CA, include the intermediate
+certificates in this file so that clients can verify the chain.  The file must
+contain the PEM encoded server (leaf) certificate first, followed by each
+intermediate certificate, such as the `fullchain.pem` produced by Let's Encrypt
+clients.  Every certificate in the file is sent to clients during the TLS
+handshake.  The same applies to the POP3 certificate file.
+
 - Default: `cert.crt`
 - Values: filename or path to the certificate key
 - Example: `server.crt`

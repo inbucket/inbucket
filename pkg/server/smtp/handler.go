@@ -555,6 +555,14 @@ func (s *Session) dataHandler() {
 	s.send("354 Start mail input; end with <CRLF>.<CRLF>")
 	msgBuf, err := s.readDataBlock()
 	if err != nil {
+		if errors.Is(err, errMessageTooLarge) {
+			// The body was larger than MaxMessageBytes; reject it and hang up, since the
+			// remaining dot-data would have to be drained to resume this session.
+			s.send("552 Max message size exceeded")
+			s.logger.Warn().Msgf("Oversized message rejected, limit is %v bytes", s.config.MaxMessageBytes)
+			s.enterState(QUIT)
+			return
+		}
 		if netErr, ok := err.(net.Error); ok {
 			if netErr.Timeout() {
 				s.send("221 Idle timeout, bye bye")
@@ -616,12 +624,37 @@ func (s *Session) send(msg string) {
 	}
 }
 
-// readDataBlock reads message DATA until `.` using the textproto pkg.
+// errMessageTooLarge is returned by readDataBlock when the client sends more
+// data than the configured MaxMessageBytes.
+var errMessageTooLarge = errors.New("message exceeds size limit")
+
+// readDataBlock reads message DATA until `.` using the textproto pkg. The read is
+// capped at MaxMessageBytes, so a client cannot make Inbucket buffer an unbounded
+// body by declaring a small SIZE (or none) in the MAIL command. A limit of zero
+// or less disables the cap.
+//
+// The limit is measured against the dot-decoded payload, the same byte count that
+// gets stored and reported by Deliver(); dot-escaping and CRLF folding can make the
+// raw wire size somewhat larger.
 func (s *Session) readDataBlock() ([]byte, error) {
 	if err := s.conn.SetReadDeadline(s.nextDeadline()); err != nil {
 		return nil, err
 	}
-	b, err := s.text.ReadDotBytes()
+	// A limit of zero or less disables the cap.
+	limit := int64(s.config.MaxMessageBytes)
+	dotReader := s.text.DotReader()
+	var b []byte
+	var err error
+	if limit > 0 {
+		// Read one byte past the limit, so an oversized body is detected without
+		// buffering more than the limit allows.
+		b, err = io.ReadAll(io.LimitReader(dotReader, limit+1))
+		if int64(len(b)) > limit {
+			return nil, errMessageTooLarge
+		}
+	} else {
+		b, err = io.ReadAll(dotReader)
+	}
 	if err != nil {
 		return nil, err
 	}

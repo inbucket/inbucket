@@ -1,6 +1,7 @@
 package smtp
 
 import (
+	"bytes"
 	"fmt"
 	"io"
 
@@ -390,6 +391,81 @@ Hi!
 	_, _, _ = c.ReadCodeLine(221)
 }
 
+// Tests that a DATA body larger than MaxMessageBytes is rejected, even when the
+// client declares a small SIZE (or none) in the MAIL command.
+func TestDataStateRejectsOversizedBody(t *testing.T) {
+	mds := test.NewStore()
+	server := setupSMTPStoreServer(mds)
+
+	for _, mailFrom := range []string{
+		"MAIL FROM:<john@gmail.com>",
+		"MAIL FROM:<john@gmail.com> SIZE=1",
+	} {
+		t.Run(mailFrom, func(t *testing.T) {
+			pipe := setupSMTPSession(t, server)
+			c := textproto.NewConn(pipe)
+
+			if code, _, err := c.ReadCodeLine(220); err != nil {
+				t.Fatalf("Expected a 220 greeting, got %v", code)
+			}
+			playScriptAgainst(t, c, []scriptStep{
+				{"HELO localhost", 250},
+				{mailFrom, 250},
+				{"RCPT TO:<u1@gmail.com>", 250},
+				{"DATA", 354},
+			})
+
+			// Send just over the server's 5000 byte limit.
+			dw := c.DotWriter()
+			_, err := dw.Write(bytes.Repeat([]byte("a"), 5001))
+			require.NoError(t, err)
+			_, _ = dw.Write([]byte("\r\n"))
+			require.NoError(t, dw.Close())
+
+			code, msg, err := c.ReadCodeLine(552)
+			require.NoError(t, err, "expected 552 for oversized body, got %v: %q", code, msg)
+
+			// Nothing should have been stored.
+			msgs, err := mds.GetMessages("u1@gmail.com")
+			require.NoError(t, err)
+			assert.Empty(t, msgs, "oversized message must not be delivered")
+		})
+	}
+}
+
+// Tests that a body of exactly MaxMessageBytes is still accepted.
+func TestDataStateAcceptsExactSizeBody(t *testing.T) {
+	mds := test.NewStore()
+	server := setupSMTPStoreServer(mds)
+
+	pipe := setupSMTPSession(t, server)
+	c := textproto.NewConn(pipe)
+
+	if code, _, err := c.ReadCodeLine(220); err != nil {
+		t.Fatalf("Expected a 220 greeting, got %v", code)
+	}
+	playScriptAgainst(t, c, []scriptStep{
+		{"HELO localhost", 250},
+		{"MAIL FROM:<john@gmail.com>", 250},
+		{"RCPT TO:<u1@gmail.com>", 250},
+		{"DATA", 354},
+	})
+
+	// Body of exactly 5000 bytes, the configured limit.
+	dw := c.DotWriter()
+	_, err := dw.Write(bytes.Repeat([]byte("a"), 4999))
+	require.NoError(t, err)
+	_, _ = dw.Write([]byte("\r\n"))
+	require.NoError(t, dw.Close())
+
+	code, msg, err := c.ReadCodeLine(250)
+	require.NoError(t, err, "expected 250 for body of exactly the limit, got %v: %q", code, msg)
+
+	msgs, err := mds.GetMessages("u1@gmail.com")
+	require.NoError(t, err)
+	assert.Len(t, msgs, 1)
+}
+
 // Tests "MAIL FROM" emits BeforeMailFromAccepted event.
 func TestBeforeMailFromAcceptedEventEmitted(t *testing.T) {
 	ds := test.NewStore()
@@ -709,6 +785,29 @@ func setupSMTPServer(ds storage.Store, extHost *extension.Host) *Server {
 	}
 
 	// Create a server, but don't start it.
+	addrPolicy := &policy.Addressing{Config: cfg}
+	manager := &message.StoreManager{Store: ds, ExtHost: extHost}
+
+	return NewServer(cfg.SMTP, manager, addrPolicy, extHost)
+}
+
+// Creates an unstarted smtp.Server that stores delivered mail, for tests that
+// need to inspect what made it into storage.
+func setupSMTPStoreServer(ds storage.Store) *Server {
+	extHost := extension.NewHost()
+	cfg := &config.Root{
+		MailboxNaming: config.FullNaming,
+		SMTP: config.SMTP{
+			Addr:            "127.0.0.1:2500",
+			Domain:          "inbucket.local",
+			MaxRecipients:   5,
+			MaxMessageBytes: 5000,
+			DefaultAccept:   true,
+			DefaultStore:    true,
+			Timeout:         5,
+		},
+	}
+
 	addrPolicy := &policy.Addressing{Config: cfg}
 	manager := &message.StoreManager{Store: ds, ExtHost: extHost}
 

@@ -144,7 +144,7 @@ func (s *Server) Start(ctx context.Context, readyFunc func()) {
 
 	// We don't use ListenAndServe because it lacks a way to close the listener
 	log.Info().Str("module", "web").Str("phase", "startup").Str("addr", server.Addr).
-		Msg("HTTP listening on tcp4")
+		Msg("HTTP listening on tcp")
 
 	// This context is only used while the listener is resolving our address.
 	listenCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
@@ -152,7 +152,7 @@ func (s *Server) Start(ctx context.Context, readyFunc func()) {
 	listener, err = listenCfg.Listen(listenCtx, "tcp", server.Addr)
 	if err != nil {
 		log.Error().Str("module", "web").Str("phase", "startup").Err(err).
-			Msg("HTTP failed to start TCP4 listener")
+			Msg("HTTP failed to start TCP listener")
 		s.notify <- err
 		close(s.notify)
 		return

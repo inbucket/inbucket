@@ -15,6 +15,10 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 - Message labels are stored with the message, returned by the REST API, and
   shown in the mailbox list, message view and monitor (#636)
 
+### Fixed
+- The SMTP and POP3 servers can listen on IPv6 addresses such as `[::]:2500`,
+  as the web server already could (#248)
+
 
 ## [v3.2.0] - 2026-10-10
 

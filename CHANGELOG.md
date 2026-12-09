@@ -15,6 +15,11 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 - Message labels are stored with the message, returned by the REST API, and
   shown in the mailbox list, message view and monitor (#636)
 
+### Changed
+- Documented that `INBUCKET_SMTP_TLSCERT` and `INBUCKET_POP3_TLSCERT` may
+  contain the full certificate chain, server certificate first, so clients can
+  verify certificates issued by an intermediate CA (#293)
+
 
 ## [v3.2.0] - 2026-10-10
 

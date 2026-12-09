@@ -25,7 +25,7 @@ variables it supports:
     INBUCKET_SMTP_TIMEOUT               300s                Idle network timeout
     INBUCKET_SMTP_TLSENABLED            false               Enable STARTTLS option
     INBUCKET_SMTP_TLSPRIVKEY            cert.key            X509 Private Key file for TLS Support
-    INBUCKET_SMTP_TLSCERT               cert.crt            X509 Public Certificate file for TLS Support
+    INBUCKET_SMTP_TLSCERT               cert.crt            X509 Public Certificate file for TLS Support, may include chain (leaf first)
     INBUCKET_POP3_ADDR                  0.0.0.0:1100        POP3 server IP4 host:port
     INBUCKET_POP3_DOMAIN                inbucket            HELLO domain
     INBUCKET_POP3_TIMEOUT               600s                Idle network timeout
@@ -270,6 +270,10 @@ This option is only valid when INBUCKET_SMTP_TLSENABLED is enabled.
 
 Specify the x509 Certificate file to be used for TLS negotiation.
 This option is only valid when INBUCKET_SMTP_TLSENABLED is enabled.
+
+The file may contain a chain of PEM encoded certificates.  Put the server
+certificate first, followed by any intermediate CA certificates, and Inbucket
+will send all of them to clients.  The same applies to `INBUCKET_POP3_TLSCERT`.
 
 - Default: `cert.crt`
 - Values: filename or path to the certificate key

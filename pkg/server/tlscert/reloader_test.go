@@ -342,3 +342,24 @@ func newCA(
 	require.NoError(t, err)
 	return key, tmpl, der
 }
+
+func TestGetCertificateServesPreviousPairWhenAFileDisappears(t *testing.T) {
+	certPEM, keyPEM := generatePair(t, "gone")
+	dir := t.TempDir()
+	certFile, keyFile := filepath.Join(dir, "cert.pem"), filepath.Join(dir, "key.pem")
+	writeFile(t, certFile, certPEM, 1)
+	writeFile(t, keyFile, keyPEM, 1)
+
+	r, err := NewReloader(certFile, keyFile, testLogger(t))
+	require.NoError(t, err)
+	before, err := r.GetCertificate(&tls.ClientHelloInfo{})
+	require.NoError(t, err)
+	require.NotNil(t, before)
+
+	// A file that cannot be read must not stop handshakes: the previous pair is served.
+	require.NoError(t, os.Remove(keyFile))
+	got, err := r.GetCertificate(&tls.ClientHelloInfo{})
+	require.NoError(t, err)
+	require.NotNil(t, got)
+	assert.Equal(t, before.Certificate[0], got.Certificate[0])
+}

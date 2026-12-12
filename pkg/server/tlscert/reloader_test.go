@@ -39,6 +39,53 @@ func TestNewReloaderMismatchedPair(t *testing.T) {
 	require.Error(t, err)
 }
 
+// TestGetCertificateServesChain verifies that intermediate certificates following the leaf in the
+// certificate file are served along with it.
+func TestGetCertificateServesChain(t *testing.T) {
+	interKey, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
+	interTemplate := &x509.Certificate{
+		SerialNumber:          big.NewInt(1),
+		Subject:               pkix.Name{CommonName: "intermediate"},
+		IsCA:                  true,
+		BasicConstraintsValid: true,
+		KeyUsage:              x509.KeyUsageCertSign,
+	}
+	interDER, err := x509.CreateCertificate(
+		rand.Reader, interTemplate, interTemplate, &interKey.PublicKey, interKey)
+	require.NoError(t, err)
+
+	leafKey, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
+	leafTemplate := &x509.Certificate{
+		SerialNumber: big.NewInt(2),
+		Subject:      pkix.Name{CommonName: "leaf"},
+	}
+	leafDER, err := x509.CreateCertificate(
+		rand.Reader, leafTemplate, interTemplate, &leafKey.PublicKey, interKey)
+	require.NoError(t, err)
+
+	var chainPEM []byte
+	chainPEM = append(chainPEM, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: leafDER})...)
+	chainPEM = append(chainPEM, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: interDER})...)
+	keyPEM := pem.EncodeToMemory(
+		&pem.Block{Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(leafKey)})
+
+	dir := t.TempDir()
+	certFile, keyFile := filepath.Join(dir, "cert.pem"), filepath.Join(dir, "key.pem")
+	writeFile(t, certFile, chainPEM, 1)
+	writeFile(t, keyFile, keyPEM, 1)
+
+	r, err := NewReloader(certFile, keyFile, testLogger(t))
+	require.NoError(t, err)
+	cert, err := r.GetCertificate(&tls.ClientHelloInfo{})
+	require.NoError(t, err)
+	require.NotNil(t, cert)
+	require.Len(t, cert.Certificate, 2)
+	assert.Equal(t, leafDER, cert.Certificate[0])
+	assert.Equal(t, interDER, cert.Certificate[1])
+}
+
 func TestGetCertificateReloadsOnChange(t *testing.T) {
 	dir := t.TempDir()
 	certFile, keyFile := filepath.Join(dir, "cert.pem"), filepath.Join(dir, "key.pem")

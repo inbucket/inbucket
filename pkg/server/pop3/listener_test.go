@@ -1,0 +1,49 @@
+package pop3
+
+import (
+	"bufio"
+	"context"
+	"net"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/inbucket/inbucket/v3/pkg/test"
+	"github.com/stretchr/testify/require"
+)
+
+func TestListenIPv6(t *testing.T) {
+	l, err := net.Listen("tcp", "[::1]:0")
+	if err != nil {
+		t.Skipf("IPv6 loopback unavailable: %v", err)
+	}
+	addr := l.Addr().String()
+	require.NoError(t, l.Close())
+
+	server := setupPOPServer(t, test.NewStore(), false, false)
+	server.config.Addr = addr
+
+	ctx, cancel := context.WithCancel(context.Background())
+	ready := make(chan struct{})
+	go server.Start(ctx, func() { close(ready) })
+	t.Cleanup(func() {
+		cancel()
+		server.Drain()
+	})
+
+	select {
+	case <-ready:
+	case err := <-server.Notify():
+		t.Fatalf("Server failed to start on %s: %v", addr, err)
+	case <-time.After(5 * time.Second):
+		t.Fatal("Timed out waiting for server to start")
+	}
+
+	conn, err := net.DialTimeout("tcp", addr, 5*time.Second)
+	require.NoError(t, err)
+	defer func() { _ = conn.Close() }()
+	require.NoError(t, conn.SetDeadline(time.Now().Add(5*time.Second)))
+	greeting, err := bufio.NewReader(conn).ReadString('\n')
+	require.NoError(t, err)
+	require.True(t, strings.HasPrefix(greeting, "+OK"), "unexpected greeting %q", greeting)
+}

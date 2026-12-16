@@ -88,7 +88,7 @@ type SMTP struct {
 	Timeout             time.Duration `required:"true" default:"300s" desc:"Idle network timeout"`
 	TLSEnabled          bool          `default:"false" desc:"Enable STARTTLS option"`
 	TLSPrivKey          string        `default:"cert.key" desc:"X509 Private Key file for TLS Support"`
-	TLSCert             string        `default:"cert.crt" desc:"X509 Public Certificate file for TLS Support"`
+	TLSCert             string        `default:"cert.crt" desc:"X509 Public Certificate file for TLS Support, may include chain (leaf first)"`
 	Debug               bool          `ignored:"true"`
 	ForceTLS            bool          `default:"false" desc:"Listen for connections with TLS."`
 }
@@ -101,7 +101,7 @@ type POP3 struct {
 	Debug      bool          `ignored:"true"`
 	TLSEnabled bool          `default:"false" desc:"Enable TLS"`
 	TLSPrivKey string        `default:"cert.key" desc:"X509 Private Key file for TLS Support"`
-	TLSCert    string        `default:"cert.crt" desc:"X509 Public Certificate file for TLS Support"`
+	TLSCert    string        `default:"cert.crt" desc:"X509 Public Certificate file for TLS Support, may include chain (leaf first)"`
 	ForceTLS   bool          `default:"false" desc:"If true, TLS is always on. If false, enable STLS"`
 }
 
